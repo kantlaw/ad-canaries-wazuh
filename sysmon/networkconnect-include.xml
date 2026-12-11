@@ -1,0 +1,8 @@
+<!--
+  Ajuste a la configuracion de Sysmon (SwiftOnSecurity) dentro de
+  <NetworkConnect onmatch="include">. Sin esto, la conexion LDAP de
+  herramientas ejecutadas desde C:\Tools\ no genera Sysmon 3.
+  Ojo: la config base excluye DestinationIp que empiece por fe80:0:0:0;
+  si el DC resuelve a IPv6 de enlace local, esa conexion tampoco se registra.
+-->
+<Image condition="begin with">C:\Tools\</Image>

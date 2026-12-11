@@ -1,0 +1,2 @@
+<!-- Dentro de <ruleset> en /var/ossec/etc/ossec.conf -->
+<list>etc/lists/ad-canaries</list>

@@ -1,0 +1,67 @@
+<!--
+  AD Canaries - reglas locales de Wazuh
+  Archivo: /var/ossec/etc/rules/local_rules.xml
+  Requiere la lista CDB etc/lists/ad-canaries registrada en ossec.conf.
+  Reemplace DC01 por el nombre de su controlador de dominio en la regla 100505.
+-->
+<group name="windows,ad_canaries,">
+
+  <!-- 4662 sobre un objeto canario (GUID en la lista CDB) -->
+  <rule id="100500" level="10">
+    <if_sid>60104</if_sid>
+    <field name="win.system.eventID">^4662$</field>
+    <field name="win.eventdata.objectServer">^DS$</field>
+    <list field="win.eventdata.objectName" lookup="match_key">etc/lists/ad-canaries</list>
+    <description>AD Canary: $(win.eventdata.subjectUserName) intento leer el canario $(win.eventdata.objectName)</description>
+    <mitre>
+      <id>T1087.002</id>
+    </mitre>
+  </rule>
+
+  <!-- 3 lecturas de canarios en la misma sesion en 60 s = enumeracion -->
+  <rule id="100501" level="14" frequency="3" timeframe="60">
+    <if_matched_sid>100500</if_matched_sid>
+    <same_field>win.eventdata.subjectLogonId</same_field>
+    <description>AD Canary: enumeracion de AD por $(win.eventdata.subjectUserName) (sesion $(win.eventdata.subjectLogonId))</description>
+    <mitre>
+      <id>T1087.002</id>
+      <id>T1069.002</id>
+      <id>T1018</id>
+    </mitre>
+  </rule>
+
+  <!-- Exclusion acotada: cuenta que despliega los canarios -->
+  <rule id="100502" level="0">
+    <if_sid>100500</if_sid>
+    <field name="win.eventdata.subjectUserName">^Administrator$</field>
+    <description>AD Canary: lectura del administrador de despliegue (excluida)</description>
+  </rule>
+
+  <!-- Atribucion: rescata el 4624 de red que la regla nativa 92651 deja en nivel 0 -->
+  <rule id="100503" level="3">
+    <if_sid>92651</if_sid>
+    <field name="win.eventdata.logonType">^3$</field>
+    <field name="win.eventdata.targetUserName" negate="yes">\$$</field>
+    <description>AD Canary (correlacion): logon de red de $(win.eventdata.targetUserName) desde $(win.eventdata.ipAddress) sesion $(win.eventdata.targetLogonId)</description>
+  </rule>
+
+  <!-- Herramientas que abren una conexion por consulta (p. ej. PywerView) -->
+  <rule id="100504" level="12" frequency="3" timeframe="120">
+    <if_matched_sid>100500</if_matched_sid>
+    <same_field>win.eventdata.subjectUserName</same_field>
+    <description>AD Canary: enumeracion multi-sesion por $(win.eventdata.subjectUserName) (3+ canarios en 2 min, varias conexiones)</description>
+    <mitre>
+      <id>T1087.002</id>
+      <id>T1069.002</id>
+      <id>T1018</id>
+    </mitre>
+  </rule>
+
+  <!-- Ruido de la cuenta de equipo del DC: se rebaja, no se excluye -->
+  <rule id="100505" level="3">
+    <if_sid>100500</if_sid>
+    <field name="win.eventdata.subjectUserName">^DC01\$$</field>
+    <description>AD Canary: lectura de la cuenta de equipo del DC (ruido conocido, nivel bajo)</description>
+  </rule>
+
+</group>

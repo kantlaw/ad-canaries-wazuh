@@ -1,0 +1,49 @@
+title: Acceso a objeto canario de Active Directory
+id: 6f1d3c2a-8b4e-4f7a-9c11-2e5d7a0b9c41
+name: ad_canary_access
+status: experimental
+description: Detecta intentos de lectura (evento 4662) sobre objetos canario de Active Directory desplegados con AD-Canaries. Reemplace los GUID por los de sus canarios.
+references:
+    - https://github.com/AirbusProtect/AD-Canaries
+date: 2026-12-10
+tags:
+    - attack.discovery
+    - attack.t1087.002
+    - attack.t1069.002
+    - attack.t1018
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4662
+        ObjectServer: 'DS'
+        ObjectName|contains:
+            - '00000000-0000-0000-0000-000000000001'
+            - '00000000-0000-0000-0000-000000000002'
+            - '00000000-0000-0000-0000-000000000003'
+            - '00000000-0000-0000-0000-000000000004'
+            - '00000000-0000-0000-0000-000000000005'
+    filter_deployer:
+        SubjectUserName: 'Administrator'
+    condition: selection and not filter_deployer
+falsepositives:
+    - Cuenta que despliega o retira los canarios
+    - Herramientas de inventario que recorren todo el directorio
+level: high
+---
+title: Enumeracion de AD sobre canarios en una misma sesion
+id: 9a2c7e51-3d4b-4c8e-a6f0-1b2d3e4f5a60
+status: experimental
+description: Tres o mas lecturas de canarios en 60 s desde la misma sesion (SubjectLogonId).
+date: 2026-12-10
+correlation:
+    type: event_count
+    rules:
+        - ad_canary_access
+    group-by:
+        - SubjectLogonId
+    timespan: 60s
+    condition:
+        gte: 3
+level: critical
